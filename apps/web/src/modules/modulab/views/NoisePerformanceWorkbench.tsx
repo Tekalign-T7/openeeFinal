@@ -34,8 +34,8 @@ interface ThemePalette {
   purpleFill: string;
   black: string;
   blackFill: string;
-  green: string;
-  greenFill: string;
+  blue: string;
+  blueFill: string;
   coral: string;
   coralFill: string;
 }
@@ -47,33 +47,166 @@ function readThemePalette(): ThemePalette {
         isDark: true,
         ink: "#f4f4f6",
         muted: "#a1a1aa",
-        grid: "rgba(255, 255, 255, 0.08)",
+        grid: "rgba(255, 255, 255, 0.14)",
         axis: "rgba(255, 255, 255, 0.28)",
         purple: "#a78bfa",
         purpleFill: "rgba(167, 139, 250, 0.22)",
         black: "#e4e4e8",
         blackFill: "rgba(228, 228, 232, 0.14)",
-        green: "#22c55e",
-        greenFill: "rgba(34, 197, 94, 0.20)",
+        blue: "#0092ED",
+        blueFill: "rgba(0, 146, 237, 0.20)",
         coral: "#F45058",
         coralFill: "rgba(244, 80, 88, 0.18)",
       }
     : {
         isDark: false,
         ink: "#141418",
-        muted: "#3f3f46",
-        grid: "rgba(20, 20, 24, 0.085)",
-        axis: "rgba(20, 20, 24, 0.36)",
+        muted: "#475569",
+        grid: "#ffffff",
+        axis: "rgba(17, 17, 19, 0.24)",
         purple: "#6d28d9",
         purpleFill: "rgba(109, 40, 217, 0.16)",
         black: "#141418",
         blackFill: "rgba(20, 20, 24, 0.10)",
-        green: "#16a34a",
-        greenFill: "rgba(22, 163, 74, 0.15)",
+        blue: "#0092ED",
+        blueFill: "rgba(0, 146, 237, 0.14)",
         coral: "#F45058",
         coralFill: "rgba(244, 80, 88, 0.13)",
       };
 }
+
+interface WhiteGridBoxOptions {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  xTickPos: number[];
+  xTickLabels: string[];
+  yTickPos: number[];
+  yTickLabels: string[];
+  xLabel?: string;
+  yLabel?: string;
+  zeroY?: number;
+}
+
+/** Draw crisp white horizontal & vertical gridlines, outward tick dashes, and centered axis titles. */
+function drawWhiteGridBox(ctx: CanvasRenderingContext2D, pal: ThemePalette, opts: WhiteGridBoxOptions): void {
+  const { x, y, w, h, xTickPos, xTickLabels, yTickPos, yTickLabels, xLabel, yLabel, zeroY } = opts;
+
+  ctx.save();
+  // White gridlines
+  ctx.strokeStyle = pal.grid;
+  ctx.lineWidth = 1;
+  for (const gx of xTickPos) {
+    const px = Math.round(gx) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(px, y);
+    ctx.lineTo(px, y + h);
+    ctx.stroke();
+  }
+  for (const gy of yTickPos) {
+    const py = Math.round(gy) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x, py);
+    ctx.lineTo(x + w, py);
+    ctx.stroke();
+  }
+
+  // Optional dashed zero reference line
+  if (zeroY !== undefined) {
+    ctx.save();
+    ctx.strokeStyle = pal.axis;
+    ctx.lineWidth = 1.1;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x, zeroY);
+    ctx.lineTo(x + w, zeroY);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Left & bottom axes + subtle outer frame
+  ctx.strokeStyle = pal.axis;
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x, y + h);
+  ctx.lineTo(x + w, y + h);
+  ctx.stroke();
+
+  // Outward tick marks + monospace tick labels
+  ctx.font = "500 10px 'JetBrains Mono', monospace";
+  ctx.fillStyle = pal.muted;
+
+  ctx.textAlign = "center";
+  xTickPos.forEach((gx, idx) => {
+    ctx.beginPath();
+    ctx.moveTo(gx, y + h);
+    ctx.lineTo(gx, y + h + 4);
+    ctx.stroke();
+    const label = xTickLabels[idx];
+    if (label !== undefined) {
+      ctx.fillText(label, gx, y + h + 15);
+    }
+  });
+
+  ctx.textAlign = "right";
+  yTickPos.forEach((gy, idx) => {
+    ctx.beginPath();
+    ctx.moveTo(x - 4, gy);
+    ctx.lineTo(x, gy);
+    ctx.stroke();
+    const label = yTickLabels[idx];
+    if (label !== undefined) {
+      ctx.fillText(label, x - 7, gy + 3.5);
+    }
+  });
+
+  // Axis titles
+  ctx.font = "600 11px 'Space Grotesk', system-ui, sans-serif";
+  ctx.fillStyle = pal.muted;
+  if (xLabel) {
+    ctx.textAlign = "center";
+    ctx.fillText(xLabel, x + w / 2, y + h + 30);
+  }
+  if (yLabel) {
+    ctx.save();
+    ctx.translate(14, y + h / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.fillText(yLabel, 0, 0);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+interface SimCardProps {
+  simId: string;
+  title: React.ReactNode;
+  icon?: React.ReactNode;
+  headerRight?: React.ReactNode;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+const SimCard: React.FC<SimCardProps> = ({ simId, title, icon, headerRight, footer, children }) => (
+  <div
+    data-sim-card={simId}
+    className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3"
+  >
+    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+      <div className="flex items-center gap-2 min-w-0">
+        {icon}
+        <h3 className="text-sm font-bold text-[var(--ink)] tracking-tight">{title}</h3>
+      </div>
+      {headerRight}
+    </div>
+    <div className="w-full overflow-hidden bg-white text-slate-900 rounded-lg border border-[var(--border)] p-1.5">
+      {children}
+    </div>
+    {footer}
+  </div>
+);
 
 function formatEngineeringWatts(watts: number): string {
   const abs = Math.abs(watts);
@@ -131,6 +264,15 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
   initialTab = "awgn",
 }) => {
   const [activeTab, setActiveTab] = useState<NoiseLabTabId>(initialTab);
+  const [isDark, setIsDark] = useState<boolean>(
+    () => typeof document !== "undefined" && document.documentElement.dataset.theme === "dark",
+  );
+
+  useEffect(() => {
+    const syncTheme = () => setIsDark(document.documentElement.dataset.theme === "dark");
+    window.addEventListener("openee-theme-change", syncTheme);
+    return () => window.removeEventListener("openee-theme-change", syncTheme);
+  }, []);
 
   // Shared RF / AWGN / Modulation Parameters (Default = Slide 33: PR = 1 mW (0 dBm), N0 = 1 pW/Hz, W = 5 kHz, mu = 1)
   const [alpha, setAlpha] = useState<number>(1.0);
@@ -151,6 +293,7 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
   const [fLoKhz, setFLoKhz] = useState<number>(1455);
   const [fIfKhz, setFIfKhz] = useState<number>(455);
   const [oscInductanceUh, setOscInductanceUh] = useState<number>(100);
+  const [showThresholdNotes, setShowThresholdNotes] = useState<boolean>(false);
 
   const prMw = useMemo(() => Math.pow(10, prDbm / 10), [prDbm]);
   const n0WPerHz = useMemo(() => n0PwPerHz * 1e-12, [n0PwPerHz]);
@@ -267,12 +410,12 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
     awgnDistPsdCanvasRef,
     (ctx, w, h, pal) => {
       const midX = Math.floor(w * 0.48);
-      const padT = 28;
-      const padB = 34;
-      const leftL = 44;
+      const padT = 26;
+      const padB = 42;
+      const leftL = 52;
       const leftR = midX - 24;
-      const rightL = midX + 34;
-      const rightR = w - 22;
+      const rightL = midX + 38;
+      const rightR = w - 18;
       const plotH = h - padT - padB;
 
       // Left Panel: Gaussian Amplitude Distribution
@@ -280,20 +423,20 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
       const baseY = padT + plotH;
       const maxPdf = 0.48;
 
-      ctx.font = "600 11px 'Space Grotesk', system-ui, sans-serif";
-      ctx.fillStyle = pal.ink;
-      ctx.fillText("Gaussian Amplitude PDF vs. Samples (N = 1024)", leftL, 16);
-
-      // Grid lines left
-      ctx.strokeStyle = pal.grid;
-      ctx.lineWidth = 1;
-      for (const frac of [0.25, 0.5, 0.75, 1]) {
-        const y = baseY - frac * plotH;
-        ctx.beginPath();
-        ctx.moveTo(leftL, y);
-        ctx.lineTo(leftR, y);
-        ctx.stroke();
-      }
+      const leftXTicks = [-4, -2, 0, 2, 4];
+      const leftYTicks = [0, 0.12, 0.24, 0.36, 0.48];
+      drawWhiteGridBox(ctx, pal, {
+        x: leftL,
+        y: padT,
+        w: leftW,
+        h: plotH,
+        xTickPos: leftXTicks.map(z => leftL + ((z + 4) / 8) * leftW),
+        xTickLabels: leftXTicks.map(z => (z === 0 ? "0" : `${z}σ`)),
+        yTickPos: leftYTicks.map(v => baseY - (v / maxPdf) * plotH),
+        yTickLabels: leftYTicks.map(v => v.toFixed(2)),
+        xLabel: "Noise Amplitude (w / σ)",
+        yLabel: "PDF f_W(w)",
+      });
 
       // Histogram bars
       const bins = awgnResult.histogram;
@@ -307,8 +450,8 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
         ctx.fillRect(bx + 0.8, baseY - bh, Math.max(1, binW - 1.6), bh);
       });
 
-      // Exact theoretical Gaussian curve
-      ctx.strokeStyle = pal.green;
+      // Exact theoretical Gaussian curve in #0092ED
+      ctx.strokeStyle = pal.blue;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       for (let i = 0; i <= 160; i++) {
@@ -321,59 +464,49 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
       }
       ctx.stroke();
 
-      // Axis left
-      ctx.strokeStyle = pal.axis;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(leftL, baseY);
-      ctx.lineTo(leftR, baseY);
-      ctx.moveTo(leftL + leftW / 2, padT);
-      ctx.lineTo(leftL + leftW / 2, baseY);
-      ctx.stroke();
-
-      ctx.font = "500 10px 'JetBrains Mono', monospace";
-      ctx.fillStyle = pal.muted;
-      for (const zTick of [-4, -2, 0, 2, 4]) {
-        const tx = leftL + ((zTick + 4) / 8) * leftW;
-        ctx.textAlign = "center";
-        ctx.fillText(zTick === 0 ? "0" : `${zTick}σ`, tx, baseY + 14);
-      }
+      // Top labels left
+      ctx.font = "600 11px 'Space Grotesk', system-ui, sans-serif";
+      ctx.fillStyle = pal.ink;
       ctx.textAlign = "left";
-
-      // Legend left
-      ctx.fillStyle = pal.green;
-      ctx.fillText(`Empirical σ = ${awgnResult.sigma.toFixed(3)}`, leftL, baseY + 27);
+      ctx.fillText("Gaussian PDF (N = 1024)", leftL, 16);
+      ctx.font = "600 10px 'JetBrains Mono', monospace";
+      ctx.fillStyle = pal.blue;
+      ctx.textAlign = "right";
+      ctx.fillText(`σ̂ = ${awgnResult.sigma.toFixed(3)}`, leftR, 16);
 
       // Divider
       ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(midX, 12);
-      ctx.lineTo(midX, h - 12);
+      ctx.moveTo(midX, 10);
+      ctx.lineTo(midX, h - 10);
       ctx.stroke();
 
       // Right Panel: Two-Sided AWGN PSD N0/2 & Passband Filtering (+/- fc with BW BT)
       const rightW = rightR - rightL;
       const centerRx = rightL + rightW / 2;
-      const psdLineY = padT + plotH * 0.36;
-
-      ctx.font = "600 11px 'Space Grotesk', system-ui, sans-serif";
-      ctx.fillStyle = pal.ink;
-      ctx.textAlign = "left";
-      ctx.fillText("Bandlimited AWGN Two-Sided PSD: S_w(f) = N₀ / 2", rightL, 16);
-
-      // White noise baseline slab
-      ctx.fillStyle = pal.grid;
-      ctx.fillRect(rightL, psdLineY, rightW, baseY - psdLineY);
-
-      // Bandpass windows centered at -fc and +fc (scaled cleanly so BT variations are vivid)
-      const passSpanW = Math.max(12, Math.min(rightW * 0.32, (ifBandwidthKhz / 60) * (rightW * 0.28)));
       const negCenter = rightL + rightW * 0.25;
       const posCenter = rightL + rightW * 0.75;
+      const psdLineY = padT + plotH * 0.36;
 
+      drawWhiteGridBox(ctx, pal, {
+        x: rightL,
+        y: padT,
+        w: rightW,
+        h: plotH,
+        xTickPos: [rightL, negCenter, centerRx, posCenter, rightR],
+        xTickLabels: ["", "-fc", "0", "+fc", ""],
+        yTickPos: [baseY, psdLineY, padT],
+        yTickLabels: ["0", "N₀/2", ""],
+        xLabel: "Frequency (f)",
+      });
+
+      // Passband windows centered at -fc and +fc
+      const passSpanW = Math.max(12, Math.min(rightW * 0.32, (ifBandwidthKhz / 60) * (rightW * 0.28)));
       for (const cxBand of [negCenter, posCenter]) {
-        ctx.fillStyle = pal.greenFill;
+        ctx.fillStyle = pal.blueFill;
         ctx.fillRect(cxBand - passSpanW / 2, psdLineY, passSpanW, baseY - psdLineY);
-        ctx.strokeStyle = pal.green;
+        ctx.strokeStyle = pal.blue;
         ctx.lineWidth = 1.6;
         ctx.setLineDash([4, 3]);
         ctx.strokeRect(cxBand - passSpanW / 2, psdLineY, passSpanW, baseY - psdLineY);
@@ -401,27 +534,18 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
       ctx.textAlign = "center";
       ctx.fillText(`BT = ${ifBandwidthKhz.toFixed(1)} kHz`, posCenter, arrowY - 6);
 
-      // Axis right
-      ctx.strokeStyle = pal.axis;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(rightL, baseY);
-      ctx.lineTo(rightR, baseY);
-      ctx.moveTo(centerRx, padT);
-      ctx.lineTo(centerRx, baseY);
-      ctx.stroke();
-
-      ctx.font = "500 10px 'JetBrains Mono', monospace";
-      ctx.fillStyle = pal.muted;
-      ctx.fillText("-fc", negCenter, baseY + 14);
-      ctx.fillText("0", centerRx, baseY + 14);
-      ctx.fillText("+fc", posCenter, baseY + 14);
-
+      // Top labels right
+      ctx.font = "600 11px 'Space Grotesk', system-ui, sans-serif";
+      ctx.fillStyle = pal.ink;
       ctx.textAlign = "left";
+      ctx.fillText("Two-Sided PSD: S_w(f) = N₀ / 2", rightL, 16);
+
+      ctx.font = "600 10px 'JetBrains Mono', monospace";
       ctx.fillStyle = pal.purple;
-      ctx.fillText(`N₀/2 = ${(n0PwPerHz * 0.5).toFixed(2)} pW/Hz`, rightL + 4, psdLineY - 7);
-      ctx.fillStyle = pal.green;
-      ctx.fillText(`Pn = N₀·BT = ${formatEngineeringWatts(awgnResult.noisePowerMw * 1e-3)}`, rightL, baseY + 27);
+      ctx.fillText(`N₀/2 = ${(n0PwPerHz * 0.5).toFixed(2)} pW/Hz`, rightL + 6, psdLineY - 7);
+      ctx.fillStyle = pal.blue;
+      ctx.textAlign = "right";
+      ctx.fillText(`Pn = ${formatEngineeringWatts(awgnResult.noisePowerMw * 1e-3)}`, rightR, 16);
     },
     [awgnResult, ifBandwidthKhz, n0PwPerHz, activeTab],
   );
@@ -430,34 +554,34 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
   useCanvasRedraw(
     awgnWaveCanvasRef,
     (ctx, w, h, pal) => {
-      const padL = 44;
+      const padL = 54;
       const padR = 18;
       const padT = 26;
-      const padB = 28;
+      const padB = 40;
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
       const midY = padT + plotH / 2;
 
-      // Dynamic y scale clamped nicely so strong noise spikes don't clip excessively
       let maxAbs = 1.35;
       for (const v of awgnResult.noisyRx) {
         if (Math.abs(v) > maxAbs) maxAbs = Math.min(4.0, Math.abs(v) * 1.05);
       }
 
-      ctx.font = "600 11px 'Space Grotesk', system-ui, sans-serif";
-      ctx.fillStyle = pal.ink;
-      ctx.fillText("Waveform Fidelity: r(t) = α·s(t) + w(t)", padL, 16);
-
-      // Horizontal grid lines
-      ctx.strokeStyle = pal.grid;
-      ctx.lineWidth = 1;
-      for (const frac of [-0.8, -0.4, 0, 0.4, 0.8]) {
-        const y = midY - frac * (plotH * 0.48);
-        ctx.beginPath();
-        ctx.moveTo(padL, y);
-        ctx.lineTo(w - padR, y);
-        ctx.stroke();
-      }
+      const xFracs = [0, 0.2, 0.4, 0.6, 0.8, 1.0];
+      const yFracs = [-0.8, -0.4, 0, 0.4, 0.8];
+      drawWhiteGridBox(ctx, pal, {
+        x: padL,
+        y: padT,
+        w: plotW,
+        h: plotH,
+        xTickPos: xFracs.map(f => padL + f * plotW),
+        xTickLabels: xFracs.map(f => f.toFixed(1)),
+        yTickPos: yFracs.map(f => midY - f * (plotH * 0.48)),
+        yTickLabels: yFracs.map(f => (f * maxAbs).toFixed(1)),
+        xLabel: "Normalized Time (t / T)",
+        yLabel: "Amplitude (V)",
+        zeroY: midY,
+      });
 
       // Draw noisy received r(t)
       ctx.strokeStyle = pal.coral;
@@ -487,8 +611,8 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
       // Draw unattenuated clean signal dashed if alpha < 0.98
       if (alpha < 0.98) {
         ctx.save();
-        ctx.strokeStyle = pal.green;
-        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = pal.blue;
+        ctx.lineWidth = 1.5;
         ctx.setLineDash([5, 4]);
         ctx.beginPath();
         for (let i = 0; i < tNorm.length; i++) {
@@ -501,25 +625,20 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
         ctx.restore();
       }
 
-      // Axes & Legend
-      ctx.strokeStyle = pal.axis;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(padL, padT, plotW, plotH);
-
-      ctx.font = "500 10px 'JetBrains Mono', monospace";
-      ctx.fillStyle = pal.muted;
-      ctx.textAlign = "right";
-      ctx.fillText(`+${maxAbs.toFixed(1)}`, padL - 6, padT + 10);
-      ctx.fillText("0.0", padL - 6, midY + 4);
-      ctx.fillText(`-${maxAbs.toFixed(1)}`, padL - 6, padT + plotH - 2);
-
+      // Top inline legend
+      ctx.font = "600 10px 'JetBrains Mono', monospace";
       ctx.textAlign = "left";
       ctx.fillStyle = pal.coral;
-      ctx.fillText("— Received r(t)", padL + 8, h - 8);
+      ctx.fillText("— Received r(t)", padL, 16);
       ctx.fillStyle = pal.purple;
-      ctx.fillText(`— α·s(t) (α=${alpha.toFixed(2)})`, padL + 135, h - 8);
-      ctx.fillStyle = awgnResult.snrDb >= 10 ? pal.green : pal.coral;
-      ctx.fillText(`SNR = ${awgnResult.snrDb.toFixed(2)} dB`, w - padR - 115, 16);
+      ctx.fillText(`— α·s(t) (α=${alpha.toFixed(2)})`, padL + 116, 16);
+      if (alpha < 0.98) {
+        ctx.fillStyle = pal.blue;
+        ctx.fillText("-- Clean s(t)", padL + 265, 16);
+      }
+      ctx.textAlign = "right";
+      ctx.fillStyle = awgnResult.snrDb >= 10 ? pal.blue : pal.coral;
+      ctx.fillText(`SNR = ${awgnResult.snrDb.toFixed(2)} dB`, w - padR, 16);
     },
     [awgnResult, alpha, activeTab],
   );
@@ -529,12 +648,45 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
     superhetSpecCanvasRef,
     (ctx, w, h, pal) => {
       const padL = 96;
-      const padR = 24;
-      const rowH = (h - 32) / 3;
+      const padR = 22;
+      const padT = 24;
+      const padB = 34;
       const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const rowH = plotH / 3;
       const maxFreqKhz = Math.max(3000, Math.ceil((superhetResult.sumFreqKhz + 400) / 500) * 500);
 
       const xAtFreq = (fKhz: number) => padL + Math.max(0, Math.min(1, fKhz / maxFreqKhz)) * plotW;
+
+      // White vertical frequency gridlines + horizontal stage separators
+      const freqStep = maxFreqKhz <= 3500 ? 500 : 1000;
+      const xTicks: number[] = [];
+      for (let f = 0; f <= maxFreqKhz; f += freqStep) xTicks.push(f);
+
+      const rows = [
+        { title: "1. RF Input", y: padT + rowH * 0.72 },
+        { title: "2. Mixer Out", y: padT + rowH * 1.72 },
+        { title: "3. IF Filter Out", y: padT + rowH * 2.72 },
+      ];
+
+      ctx.save();
+      ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 1;
+      for (const f of xTicks) {
+        const gx = Math.round(xAtFreq(f)) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(gx, padT);
+        ctx.lineTo(gx, padT + plotH);
+        ctx.stroke();
+      }
+      for (const r of rows) {
+        const gy = Math.round(r.y - 44) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, gy);
+        ctx.lineTo(w - padR, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
 
       const drawTriplet = (baseY: number, centerFreqKhz: number, color: string, label: string, amp = 34) => {
         if (centerFreqKhz < 0 || centerFreqKhz > maxFreqKhz) return;
@@ -555,23 +707,26 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
           ctx.lineTo(cx + sign * sbOff, baseY - amp * 0.56);
           ctx.stroke();
         }
+        // Crisp stem marker dot matching reference aesthetic
+        ctx.fillStyle = color;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(cx, baseY - amp, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
         ctx.font = "600 10px 'JetBrains Mono', monospace";
         ctx.fillStyle = color;
         ctx.textAlign = "center";
-        ctx.fillText(label, cx, baseY + 14);
+        ctx.fillText(label, cx, baseY + 13);
       };
-
-      const rows = [
-        { title: "1. RF Input", y: 20 + rowH * 0.72 },
-        { title: "2. Mixer Out", y: 20 + rowH * 1.72 },
-        { title: "3. IF Filter Out", y: 20 + rowH * 2.72 },
-      ];
 
       rows.forEach((r, idx) => {
         ctx.font = "600 11px 'Space Grotesk', system-ui, sans-serif";
         ctx.fillStyle = pal.ink;
         ctx.textAlign = "left";
-        ctx.fillText(r.title, 10, r.y - 16);
+        ctx.fillText(r.title, 8, r.y - 16);
 
         ctx.strokeStyle = pal.axis;
         ctx.lineWidth = 1.2;
@@ -583,15 +738,15 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
         if (idx === 0) {
           drawTriplet(r.y, fcKhz, pal.purple, `fc = ${fcKhz} kHz`);
         } else if (idx === 1) {
-          drawTriplet(r.y, superhetResult.diffFreqKhz, pal.green, `|fc - fLO| = ${superhetResult.diffFreqKhz} kHz`);
+          drawTriplet(r.y, superhetResult.diffFreqKhz, pal.blue, `|fc - fLO| = ${superhetResult.diffFreqKhz} kHz`);
           drawTriplet(r.y, superhetResult.sumFreqKhz, pal.black, `fc + fLO = ${superhetResult.sumFreqKhz} kHz`, 30);
         } else {
-          // Draw fixed IF bandpass mask centered at fIfKhz
+          // Fixed IF bandpass mask centered at fIfKhz
           const maskCx = xAtFreq(fIfKhz);
           const maskW = Math.max(22, (ifBandwidthKhz / maxFreqKhz) * plotW * 2.5);
-          ctx.fillStyle = pal.greenFill;
+          ctx.fillStyle = pal.blueFill;
           ctx.fillRect(maskCx - maskW / 2, r.y - 44, maskW, 44);
-          ctx.strokeStyle = pal.green;
+          ctx.strokeStyle = pal.blue;
           ctx.setLineDash([4, 3]);
           ctx.strokeRect(maskCx - maskW / 2, r.y - 44, maskW, 44);
           ctx.setLineDash([]);
@@ -609,12 +764,20 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
         }
       });
 
+      // Frequency tick labels along bottom
       ctx.font = "500 10px 'JetBrains Mono', monospace";
       ctx.fillStyle = pal.muted;
-      ctx.textAlign = "right";
-      ctx.fillText(`0 → ${maxFreqKhz} kHz`, w - padR, h - 6);
+      ctx.textAlign = "center";
+      for (const f of xTicks) {
+        ctx.fillText(`${f}`, xAtFreq(f), h - 16);
+      }
+      ctx.font = "600 10.5px 'Space Grotesk', system-ui, sans-serif";
+      ctx.fillText("Frequency (kHz)", padL + plotW / 2, h - 3);
+
+      ctx.font = "600 10px 'JetBrains Mono', monospace";
       ctx.textAlign = "left";
-      ctx.fillText(`LO = ${fLoKhz} kHz | Tank C = ${superhetResult.tuningCapPf.toFixed(1)} pF`, padL, 14);
+      ctx.fillStyle = pal.blue;
+      ctx.fillText(`LO = ${fLoKhz} kHz · Tank C = ${superhetResult.tuningCapPf.toFixed(1)} pF`, padL, 14);
     },
     [fcKhz, fLoKhz, fIfKhz, ifBandwidthKhz, messageBwKhz, superhetResult, activeTab],
   );
@@ -623,10 +786,10 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
   useCanvasRedraw(
     snrBarsCanvasRef,
     (ctx, w, h, pal) => {
-      const padL = 52;
-      const padR = 20;
-      const padT = 36;
-      const padB = 34;
+      const padL = 56;
+      const padR = 18;
+      const padT = 28;
+      const padB = 42;
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
       const baseY = padT + plotH;
@@ -636,33 +799,28 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
         Math.ceil(Math.max(...allSchemes.map(s => Math.max(s.normPreToRef, s.normPostToRef))) * 1.15),
       );
 
-      ctx.font = "600 11px 'Space Grotesk', system-ui, sans-serif";
-      ctx.fillStyle = pal.ink;
-      ctx.fillText("Normalized Pre- & Post-Detection SNR (Relative to Baseband Ref)", padL, 16);
-
-      // Horizontal ticks
+      const groupW = plotW / allSchemes.length;
       const tickCount = 5;
-      ctx.font = "500 10px 'JetBrains Mono', monospace";
-      for (let t = 0; t <= tickCount; t++) {
-        const val = (maxVal * t) / tickCount;
-        const y = baseY - (val / maxVal) * plotH;
-        ctx.strokeStyle = pal.grid;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(padL, y);
-        ctx.lineTo(w - padR, y);
-        ctx.stroke();
+      const yTickVals = Array.from({ length: tickCount + 1 }, (_, t) => (maxVal * t) / tickCount);
 
-        ctx.fillStyle = pal.muted;
-        ctx.textAlign = "right";
-        ctx.fillText(val.toFixed(1), padL - 7, y + 3);
-      }
+      drawWhiteGridBox(ctx, pal, {
+        x: padL,
+        y: padT,
+        w: plotW,
+        h: plotH,
+        xTickPos: allSchemes.map((_, idx) => padL + idx * groupW + groupW / 2),
+        xTickLabels: allSchemes.map(s => s.scheme),
+        yTickPos: yTickVals.map(v => baseY - (v / maxVal) * plotH),
+        yTickLabels: yTickVals.map(v => v.toFixed(1)),
+        xLabel: "Modulation Scheme",
+        yLabel: "SNR / SNR_ref",
+      });
 
-      // Reference line at 1.0
+      // Reference line at 1.0 in #0092ED
       const refY = baseY - (1 / maxVal) * plotH;
       ctx.save();
-      ctx.strokeStyle = pal.green;
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = pal.blue;
+      ctx.lineWidth = 1.6;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
       ctx.moveTo(padL, refY);
@@ -670,7 +828,6 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
       ctx.stroke();
       ctx.restore();
 
-      const groupW = plotW / allSchemes.length;
       const barW = Math.min(34, groupW * 0.28);
 
       allSchemes.forEach((s, idx) => {
@@ -692,19 +849,18 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
         ctx.fillText(s.normPreToRef.toFixed(2), gx - barW / 2 - 3, baseY - hPre - 5);
         ctx.fillStyle = s.scheme === "FM" && s.belowFmThreshold ? pal.coral : pal.purple;
         ctx.fillText(s.normPostToRef.toFixed(2), gx + barW / 2 + 3, baseY - hPost - 5);
-
-        ctx.font = "600 11px 'Space Grotesk', system-ui, sans-serif";
-        ctx.fillStyle = pal.ink;
-        ctx.fillText(s.scheme, gx, baseY + 18);
       });
 
-      // Legend
-      ctx.font = "500 10px 'JetBrains Mono', monospace";
+      // Top Legend
+      ctx.font = "600 10px 'JetBrains Mono', monospace";
+      ctx.textAlign = "left";
+      ctx.fillStyle = pal.blue;
+      ctx.fillText("-- F = 1 Ref", padL, 16);
       ctx.textAlign = "right";
       ctx.fillStyle = pal.black;
-      ctx.fillText("■ Pre-detection / Ref", w - padR - 148, 16);
+      ctx.fillText("■ Pre / Ref", w - padR - 102, 16);
       ctx.fillStyle = pal.purple;
-      ctx.fillText("■ Post-detection / Ref", w - padR, 16);
+      ctx.fillText("■ Post / Ref", w - padR, 16);
     },
     [allSchemes, activeTab],
   );
@@ -713,33 +869,30 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
   useCanvasRedraw(
     postPsdCanvasRef,
     (ctx, w, h, pal) => {
-      const padL = 48;
-      const padR = 20;
-      const padT = 32;
-      const padB = 34;
+      const padL = 56;
+      const padR = 18;
+      const padT = 28;
+      const padB = 42;
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
       const baseY = padT + plotH;
       const centerX = padL + plotW / 2;
 
-      ctx.font = "600 11px 'Space Grotesk', system-ui, sans-serif";
-      ctx.fillStyle = pal.ink;
-      ctx.textAlign = "left";
-      ctx.fillText("Post-Detection Baseband Output Noise PSD S_no(f) over [-W, +W]", padL, 16);
+      const xFracs = [0, 0.25, 0.5, 0.75, 1];
+      const yFracs = [0, 0.25, 0.5, 0.75, 1];
+      drawWhiteGridBox(ctx, pal, {
+        x: padL,
+        y: padT,
+        w: plotW,
+        h: plotH,
+        xTickPos: xFracs.map(f => padL + f * plotW),
+        xTickLabels: [`-${messageBwKhz}k`, `-${(messageBwKhz / 2).toFixed(1)}k`, "0", `+${(messageBwKhz / 2).toFixed(1)}k`, `+${messageBwKhz}k`],
+        yTickPos: yFracs.map(f => baseY - f * plotH),
+        yTickLabels: yFracs.map(f => f.toFixed(2)),
+        xLabel: "Baseband Frequency (Hz)",
+        yLabel: "Normalized PSD S_no(f)",
+      });
 
-      // Grid
-      ctx.strokeStyle = pal.grid;
-      ctx.lineWidth = 1;
-      for (const f of [0.25, 0.5, 0.75, 1]) {
-        const y = baseY - f * plotH;
-        ctx.beginPath();
-        ctx.moveTo(padL, y);
-        ctx.lineTo(w - padR, y);
-        ctx.stroke();
-      }
-
-      // Draw normalized comparison (N0 = 1 unit flat for AM/DSB-SC, N0/2 for SSB, and parabolic shaping for FM)
-      // At f = +/- W, normalized parabolic edge relative height scaled clearly inside chart
       const edgeFmScale = Math.min(0.95, 0.25 + 0.14 * deviationRatio);
 
       // AM / DSB-SC flat line at height 0.55
@@ -751,10 +904,10 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
       ctx.lineTo(w - padR, amY);
       ctx.stroke();
 
-      // SSB flat line at height 0.275
+      // SSB flat line at height 0.275 in #0092ED
       const ssbY = baseY - 0.275 * plotH;
       ctx.save();
-      ctx.strokeStyle = pal.green;
+      ctx.strokeStyle = pal.blue;
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 4]);
       ctx.beginPath();
@@ -768,7 +921,7 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
       ctx.beginPath();
       ctx.moveTo(padL, baseY);
       for (let i = 0; i <= 140; i++) {
-        const u = -1 + (i / 140) * 2; // f / W in [-1, 1]
+        const u = -1 + (i / 140) * 2;
         const normH = edgeFmScale * u * u;
         const x = padL + (i / 140) * plotW;
         const y = baseY - normH * plotH;
@@ -791,31 +944,24 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
       }
       ctx.stroke();
 
-      // Axes
+      // Center DC axis line
       ctx.strokeStyle = pal.axis;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(padL, baseY);
-      ctx.lineTo(w - padR, baseY);
       ctx.moveTo(centerX, padT);
       ctx.lineTo(centerX, baseY);
       ctx.stroke();
 
-      ctx.font = "500 10px 'JetBrains Mono', monospace";
-      ctx.fillStyle = pal.muted;
-      ctx.textAlign = "center";
-      ctx.fillText(`-W (-${messageBwKhz} kHz)`, padL + 36, baseY + 15);
-      ctx.fillText("0 (DC)", centerX, baseY + 15);
-      ctx.fillText(`+W (+${messageBwKhz} kHz)`, w - padR - 36, baseY + 15);
-
+      // Labels
+      ctx.font = "600 10px 'JetBrains Mono', monospace";
       ctx.textAlign = "left";
       ctx.fillStyle = pal.coral;
       ctx.fillText("AM / DSB-SC: N₀ (Flat)", padL + 8, amY - 6);
-      ctx.fillStyle = pal.green;
+      ctx.fillStyle = pal.blue;
       ctx.fillText("SSB: N₀ / 2", padL + 8, ssbY - 6);
       ctx.textAlign = "right";
       ctx.fillStyle = pal.purple;
-      ctx.fillText("FM: N₀ f² / (2 P_R) (Parabolic)", w - padR - 6, padT + 14);
+      ctx.fillText("FM: N₀ f² / (2 P_R)", w - padR, 16);
     },
     [messageBwKhz, deviationRatio, activeTab],
   );
@@ -824,10 +970,10 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
   useCanvasRedraw(
     thresholdCanvasRef,
     (ctx, w, h, pal) => {
-      const padL = 52;
-      const padR = 24;
-      const padT = 32;
-      const padB = 34;
+      const padL = 56;
+      const padR = 20;
+      const padT = 26;
+      const padB = 42;
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
       const baseY = padT + plotH;
@@ -839,40 +985,26 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
       const yOf = (db: number) =>
         baseY - ((Math.max(yMin, Math.min(yMax, db)) - yMin) / (yMax - yMin)) * plotH;
 
-      ctx.font = "600 11px 'Space Grotesk', system-ui, sans-serif";
-      ctx.fillStyle = pal.ink;
-      ctx.textAlign = "left";
-      ctx.fillText("FM Click-Noise Threshold & Output SNR Scaling (0–50 dB)", padL, 16);
-
-      // Shade below-threshold region for current FM bandwidth factor: threshold roughly when SNR_ref_dB < 10 + 10*log10(2*(D+1))
+      // Shade below-threshold region
       const fmThresholdRefDb = Math.min(xMax, 10 + toDb(2 * (deviationRatio + 1)));
       ctx.fillStyle = pal.coralFill;
       ctx.fillRect(padL, padT, Math.max(0, xOf(fmThresholdRefDb) - padL), plotH);
 
-      // Grid lines
-      ctx.strokeStyle = pal.grid;
-      ctx.lineWidth = 1;
-      for (let gx = 0; gx <= 50; gx += 10) {
-        const x = xOf(gx);
-        ctx.beginPath();
-        ctx.moveTo(x, padT);
-        ctx.lineTo(x, baseY);
-        ctx.stroke();
-        ctx.font = "500 10px 'JetBrains Mono', monospace";
-        ctx.fillStyle = pal.muted;
-        ctx.textAlign = "center";
-        ctx.fillText(`${gx} dB`, x, baseY + 15);
-      }
-      for (let gy = -10; gy <= 70; gy += 20) {
-        const y = yOf(gy);
-        ctx.beginPath();
-        ctx.moveTo(padL, y);
-        ctx.lineTo(w - padR, y);
-        ctx.stroke();
-        ctx.fillStyle = pal.muted;
-        ctx.textAlign = "right";
-        ctx.fillText(`${gy}`, padL - 7, y + 3);
-      }
+      const xTicks = [0, 10, 20, 30, 40, 50];
+      const yTicks = [-10, 10, 30, 50, 70];
+      drawWhiteGridBox(ctx, pal, {
+        x: padL,
+        y: padT,
+        w: plotW,
+        h: plotH,
+        xTickPos: xTicks.map(xOf),
+        xTickLabels: xTicks.map(gx => `${gx}`),
+        yTickPos: yTicks.map(yOf),
+        yTickLabels: yTicks.map(gy => `${gy}`),
+        xLabel: "Reference SNR (dB)",
+        yLabel: "Post-Detection SNR (dB)",
+        zeroY: yOf(0),
+      });
 
       const drawCurve = (
         color: string,
@@ -897,8 +1029,8 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
 
       // 1. FM Ideal Asymptote (dashed)
       drawCurve(pal.isDark ? "rgba(167, 139, 250, 0.5)" : "rgba(109, 40, 217, 0.42)", 1.6, pt => pt.fmAsymptoticDb, [5, 4]);
-      // 2. Baseband / SSB / DSB-SC (F = 1)
-      drawCurve(pal.green, 2.0, pt => pt.basebandDb, [6, 3]);
+      // 2. Baseband / SSB / DSB-SC (F = 1) in #0092ED
+      drawCurve(pal.blue, 2.0, pt => pt.basebandDb, [6, 3]);
       // 3. AM Envelope detector
       drawCurve(pal.black, 2.2, pt => pt.amEnvelopeDb);
       // 4. Realistic FM with Rice threshold cliff
@@ -918,12 +1050,15 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
         ctx.stroke();
         ctx.restore();
 
-        // FM Operating dot
+        // FM Operating dot with crisp white rim
         const opY = yOf(fmMetrics.snrPostDb);
-        ctx.fillStyle = fmMetrics.belowFmThreshold ? pal.coral : pal.purple;
+        ctx.fillStyle = fmMetrics.belowFmThreshold ? pal.coral : pal.blue;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(opX, opY, 5.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
       }
 
       // Labels & Legend
@@ -935,7 +1070,7 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
       ctx.textAlign = "right";
       ctx.fillStyle = pal.purple;
       ctx.fillText(`— FM (D=${deviationRatio.toFixed(2)})`, w - padR - 4, padT + 14);
-      ctx.fillStyle = pal.green;
+      ctx.fillStyle = pal.blue;
       ctx.fillText("-- Baseband / SSB / DSB-SC (F=1)", w - padR - 4, padT + 28);
       ctx.fillStyle = pal.black;
       ctx.fillText(`— AM Env (μ=${amMu.toFixed(2)})`, w - padR - 4, padT + 42);
@@ -961,62 +1096,224 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Controls Column (Automatically mirrored cleanly into Params Drawer) */}
+        {/* Controls Column (Tab-scoped and mirrored cleanly into the Parameters sidebar) */}
         <div className="lg:col-span-4 space-y-4">
           {/* Scenario Presets */}
-          <div className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-            <h3 className="text-xs font-semibold text-[var(--ink)] flex items-center gap-1.5">
-              <Sliders className="w-3.5 h-3.5 text-[var(--action)]" />
-              Lecture Worked Benchmarks
-            </h3>
-            <div className="grid grid-cols-2 gap-2">
+          {(activeTab === "awgn" || activeTab === "modulation-fom" || activeTab === "threshold") && (
+            <div className="bg-[var(--panel)] border border-[var(--border)] rounded-xl p-4 shadow-[var(--shadow-sm)] space-y-3">
+              <h3 className="text-xs font-semibold text-[var(--ink)] flex items-center gap-1.5">
+                <Sliders className="w-3.5 h-3.5 text-[var(--action)]" />
+                Lecture Worked Benchmarks
+              </h3>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => applyPreset("slide33-am")}
+                  className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
+                >
+                  Slide 33: AM (μ = 1)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset("slide34-dsb-ssb")}
+                  className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
+                >
+                  Slide 34: DSB vs SSB
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset("slide30-fm")}
+                  className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
+                >
+                  Slide 30: FM (D = 2)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset("wideband-fm")}
+                  className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
+                >
+                  Wideband FM (D = 5)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPreset("threshold-cliff")}
+                  className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
+                >
+                  FM Threshold Cliff
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSeed(s => (s * 1103515245 + 12345) & 0x7fffffff)}
+                  className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
+                >
+                  Re-seed AWGN Trial
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Superheterodyne Receiver Controls */}
+          {activeTab === "superhet" && (
+            <div className="bg-[var(--panel)] border border-[var(--border)] rounded-xl p-4 shadow-[var(--shadow-sm)] space-y-4">
+              <h3 className="text-sm font-semibold text-[var(--ink)] pb-2 border-b border-[var(--border)]">
+                Superheterodyne LO &amp; IF Tuning
+              </h3>
+
+              <div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-[var(--muted)]">Selected RF Carrier f_c (kHz):</span>
+                  <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
+                    {fcKhz} kHz
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="530"
+                  max="1700"
+                  step="10"
+                  value={fcKhz}
+                  aria-label="RF Carrier Frequency fc (kHz)"
+                  onChange={e => setFcKhz(parseInt(e.target.value, 10))}
+                  className="studio-slider w-full cursor-pointer"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-[var(--muted)]">Local Oscillator f_LO (kHz):</span>
+                  <span className="font-mono font-semibold text-[var(--action)] tabular-nums">
+                    {fLoKhz} kHz
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="900"
+                  max="2400"
+                  step="5"
+                  value={fLoKhz}
+                  aria-label="Local Oscillator Frequency fLO (kHz)"
+                  onChange={e => setFLoKhz(parseInt(e.target.value, 10))}
+                  className="studio-slider w-full cursor-pointer"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-[var(--muted)]">Fixed IF Filter f_IF (kHz):</span>
+                  <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
+                    {fIfKhz} kHz
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="250"
+                  max="600"
+                  step="5"
+                  value={fIfKhz}
+                  aria-label="Fixed IF Center Frequency fIF (kHz)"
+                  onChange={e => setFIfKhz(parseInt(e.target.value, 10))}
+                  className="studio-slider w-full cursor-pointer"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-[var(--muted)]">LO Tank Inductance L (µH):</span>
+                  <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
+                    {oscInductanceUh} µH
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="20"
+                  max="250"
+                  step="5"
+                  value={oscInductanceUh}
+                  aria-label="LO Tank Inductance L (uH)"
+                  onChange={e => setOscInductanceUh(parseInt(e.target.value, 10))}
+                  className="studio-slider w-full cursor-pointer"
+                />
+              </div>
+
               <button
                 type="button"
-                onClick={() => applyPreset("slide33-am")}
-                className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
+                onClick={() => setFLoKhz(fcKhz + fIfKhz)}
+                className="w-full py-1.5 text-xs font-semibold rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
               >
-                Slide 33: AM (μ = 1)
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset("slide34-dsb-ssb")}
-                className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
-              >
-                Slide 34: DSB vs SSB
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset("slide30-fm")}
-                className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
-              >
-                Slide 30: FM (D = 2)
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset("wideband-fm")}
-                className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
-              >
-                Wideband FM (D = 5)
-              </button>
-              <button
-                type="button"
-                onClick={() => applyPreset("threshold-cliff")}
-                className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
-              >
-                FM Threshold Cliff
-              </button>
-              <button
-                type="button"
-                onClick={() => setSeed(s => (s * 1103515245 + 12345) & 0x7fffffff)}
-                className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
-              >
-                Re-seed AWGN Trial
+                Auto-Track High-Side LO (fc + fIF)
               </button>
             </div>
-          </div>
+          )}
+
+          {/* Analog Modulation & Deviation */}
+          {(activeTab === "modulation-fom" || activeTab === "threshold" || activeTab === "superhet") && (
+            <div className="bg-[var(--panel)] border border-[var(--border)] rounded-xl p-4 shadow-[var(--shadow-sm)] space-y-4">
+              <h3 className="text-sm font-semibold text-[var(--ink)] pb-2 border-b border-[var(--border)]">
+                Modulation Index &amp; Scheme
+              </h3>
+
+              <div>
+                <span className="text-xs text-[var(--muted)] block mb-1.5">Active Demodulator Scheme</span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {(["AM", "DSB-SC", "SSB", "FM"] as AnalogSchemeId[]).map(sc => (
+                    <button
+                      key={sc}
+                      type="button"
+                      onClick={() => setScheme(sc)}
+                      className={`py-1.5 text-xs font-semibold rounded-lg border cursor-pointer ${
+                        scheme === sc
+                          ? "bg-[var(--action)] text-[var(--on-action)] border-[var(--action)]"
+                          : "bg-[var(--raised)] border-[var(--border)] text-[var(--muted)]"
+                      }`}
+                    >
+                      {sc}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-[var(--muted)]">AM Modulation Index μ:</span>
+                  <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
+                    {amMu.toFixed(2)}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0.1"
+                  max="1.0"
+                  step="0.05"
+                  value={amMu}
+                  aria-label="AM Modulation Index mu"
+                  onChange={e => setAmMu(parseFloat(e.target.value))}
+                  className="studio-slider w-full cursor-pointer"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-[var(--muted)]">FM Peak Deviation Δf (kHz):</span>
+                  <span className="font-mono font-semibold text-[var(--action)] tabular-nums">
+                    {fmDeltaFKhz.toFixed(1)} kHz (D = {deviationRatio.toFixed(2)})
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="80"
+                  step="1"
+                  value={fmDeltaFKhz}
+                  aria-label="FM Peak Deviation Delta f (kHz)"
+                  onChange={e => setFmDeltaFKhz(parseFloat(e.target.value))}
+                  className="studio-slider w-full cursor-pointer"
+                />
+              </div>
+            </div>
+          )}
 
           {/* AWGN Channel & Link Parameters */}
-          <div className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+          <div className="bg-[var(--panel)] border border-[var(--border)] rounded-xl p-4 shadow-[var(--shadow-sm)] space-y-4">
             <h3 className="text-sm font-semibold text-[var(--ink)] pb-2 border-b border-[var(--border)]">
               Channel &amp; Noise Power (N₀, Bₜ)
             </h3>
@@ -1059,24 +1356,26 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
               />
             </div>
 
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-[var(--muted)]">Channel Attenuation α:</span>
-                <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
-                  {alpha.toFixed(2)}
-                </span>
+            {(activeTab === "awgn" || activeTab === "modulation-fom") && (
+              <div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-[var(--muted)]">Channel Attenuation α:</span>
+                  <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
+                    {alpha.toFixed(2)}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0.1"
+                  max="1.0"
+                  step="0.05"
+                  value={alpha}
+                  aria-label="Channel Amplitude Attenuation alpha"
+                  onChange={e => setAlpha(parseFloat(e.target.value))}
+                  className="studio-slider w-full cursor-pointer"
+                />
               </div>
-              <input
-                type="range"
-                min="0.1"
-                max="1.0"
-                step="0.05"
-                value={alpha}
-                aria-label="Channel Amplitude Attenuation alpha"
-                onChange={e => setAlpha(parseFloat(e.target.value))}
-                className="studio-slider w-full cursor-pointer"
-              />
-            </div>
+            )}
 
             <div>
               <div className="flex justify-between text-xs mb-1">
@@ -1116,44 +1415,47 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
               />
             </div>
 
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-[var(--muted)]">Test Tone Frequency fₘ (Hz):</span>
-                <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
-                  {messageFreqHz} Hz
-                </span>
+            {activeTab === "awgn" && (
+              <div>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-[var(--muted)]">Test Tone Frequency fₘ (Hz):</span>
+                  <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
+                    {messageFreqHz} Hz
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="500"
+                  max="4000"
+                  step="250"
+                  value={messageFreqHz}
+                  aria-label="Test Tone Frequency fm (Hz)"
+                  onChange={e => setMessageFreqHz(parseInt(e.target.value, 10))}
+                  className="studio-slider w-full cursor-pointer"
+                />
               </div>
-              <input
-                type="range"
-                min="500"
-                max="4000"
-                step="250"
-                value={messageFreqHz}
-                aria-label="Test Tone Frequency fm (Hz)"
-                onChange={e => setMessageFreqHz(parseInt(e.target.value, 10))}
-                className="studio-slider w-full cursor-pointer"
-              />
-            </div>
+            )}
           </div>
+        </div>
 
-          {/* Analog Modulation & Deviation */}
-          <div className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-4 space-y-4">
-            <h3 className="text-sm font-semibold text-[var(--ink)] pb-2 border-b border-[var(--border)]">
-              Modulation Index &amp; Scheme
-            </h3>
-
-            <div>
-              <span className="text-xs text-[var(--muted)] block mb-1.5">Active Demodulator Scheme</span>
-              <div className="grid grid-cols-4 gap-1.5">
+        {/* Visualizers Column */}
+        <div className="lg:col-span-8 space-y-5">
+          {/* Clean Top Control & Telemetry Strip (mirrors Signals & Euler Identity top bar) */}
+          <div className="bg-[var(--panel)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 shadow-[var(--shadow-sm)] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="text-xs font-semibold text-[var(--muted)] whitespace-nowrap">
+                Scheme:
+              </span>
+              <div className="flex items-center bg-[var(--raised)] p-0.5 rounded-lg border border-[var(--border)]">
                 {(["AM", "DSB-SC", "SSB", "FM"] as AnalogSchemeId[]).map(sc => (
                   <button
                     key={sc}
                     type="button"
                     onClick={() => setScheme(sc)}
-                    className={`py-1.5 text-xs font-semibold rounded-lg border cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                       scheme === sc
-                        ? "bg-[var(--action)] text-[var(--on-action)] border-[var(--action)]"
-                        : "bg-[var(--raised)] border-[var(--border)] text-[var(--muted)]"
+                        ? "bg-[var(--action)] text-[var(--on-action)] shadow-2xs"
+                        : "text-[var(--muted)] hover:text-[var(--ink)]"
                     }`}
                   >
                     {sc}
@@ -1162,187 +1464,32 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
               </div>
             </div>
 
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-[var(--muted)]">AM Modulation Index μ:</span>
-                <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
-                  {amMu.toFixed(2)}
-                </span>
-              </div>
-              <input
-                type="range"
-                min="0.1"
-                max="1.0"
-                step="0.05"
-                value={amMu}
-                aria-label="AM Modulation Index mu"
-                onChange={e => setAmMu(parseFloat(e.target.value))}
-                className="studio-slider w-full cursor-pointer"
-              />
-            </div>
-
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-[var(--muted)]">FM Peak Deviation Δf (kHz):</span>
-                <span className="font-mono font-semibold text-[var(--action)] tabular-nums">
-                  {fmDeltaFKhz.toFixed(1)} kHz (D = {deviationRatio.toFixed(2)})
-                </span>
-              </div>
-              <input
-                type="range"
-                min="1"
-                max="80"
-                step="1"
-                value={fmDeltaFKhz}
-                aria-label="FM Peak Deviation Delta f (kHz)"
-                onChange={e => setFmDeltaFKhz(parseFloat(e.target.value))}
-                className="studio-slider w-full cursor-pointer"
-              />
-            </div>
-          </div>
-
-          {/* Superheterodyne Receiver Controls */}
-          <div className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-4 space-y-4">
-            <h3 className="text-sm font-semibold text-[var(--ink)] pb-2 border-b border-[var(--border)]">
-              Superheterodyne LO &amp; IF Tuning
-            </h3>
-
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-[var(--muted)]">Selected RF Carrier f_c (kHz):</span>
-                <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
-                  {fcKhz} kHz
-                </span>
-              </div>
-              <input
-                type="range"
-                min="530"
-                max="1700"
-                step="10"
-                value={fcKhz}
-                aria-label="RF Carrier Frequency fc (kHz)"
-                onChange={e => setFcKhz(parseInt(e.target.value, 10))}
-                className="studio-slider w-full cursor-pointer"
-              />
-            </div>
-
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-[var(--muted)]">Local Oscillator f_LO (kHz):</span>
-                <span className="font-mono font-semibold text-[var(--action)] tabular-nums">
-                  {fLoKhz} kHz
-                </span>
-              </div>
-              <input
-                type="range"
-                min="900"
-                max="2400"
-                step="5"
-                value={fLoKhz}
-                aria-label="Local Oscillator Frequency fLO (kHz)"
-                onChange={e => setFLoKhz(parseInt(e.target.value, 10))}
-                className="studio-slider w-full cursor-pointer"
-              />
-            </div>
-
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-[var(--muted)]">Fixed IF Filter f_IF (kHz):</span>
-                <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
-                  {fIfKhz} kHz
-                </span>
-              </div>
-              <input
-                type="range"
-                min="250"
-                max="600"
-                step="5"
-                value={fIfKhz}
-                aria-label="Fixed IF Center Frequency fIF (kHz)"
-                onChange={e => setFIfKhz(parseInt(e.target.value, 10))}
-                className="studio-slider w-full cursor-pointer"
-              />
-            </div>
-
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-[var(--muted)]">LO Tank Inductance L (µH):</span>
-                <span className="font-mono font-semibold text-[var(--ink)] tabular-nums">
-                  {oscInductanceUh} µH
-                </span>
-              </div>
-              <input
-                type="range"
-                min="20"
-                max="250"
-                step="5"
-                value={oscInductanceUh}
-                aria-label="LO Tank Inductance L (uH)"
-                onChange={e => setOscInductanceUh(parseInt(e.target.value, 10))}
-                className="studio-slider w-full cursor-pointer"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setFLoKhz(fcKhz + fIfKhz)}
-              className="w-full py-1.5 text-xs font-semibold rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
-            >
-              Auto-Track High-Side LO (fc + fIF)
-            </button>
-          </div>
-        </div>
-
-        {/* Visualizers Column */}
-        <div className="lg:col-span-8 space-y-5">
-          {/* Top KPI Strip (Horizontally Preserved) */}
-          <div
-            data-keep-horizontal="true"
-            className="grid grid-cols-2 sm:grid-cols-4 gap-3"
-          >
-            <div className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl px-4 py-3">
-              <div className="text-[11px] font-mono text-[var(--muted)]">Pre-Detection SNR</div>
-              <div className="text-lg font-mono font-bold text-[var(--ink)] tabular-nums">
-                {activeSchemeMetrics.snrPreDb.toFixed(2)} dB
-              </div>
-              <div className="text-[10px] font-mono text-[var(--muted)] tabular-nums">
-                BT = {activeSchemeMetrics.ifBandwidthKhz.toFixed(1)} kHz
-              </div>
-            </div>
-
-            <div className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl px-4 py-3">
-              <div className="text-[11px] font-mono text-[var(--muted)]">Post-Detection SNR</div>
-              <div className="text-lg font-mono font-bold text-[#6d28d9] dark:text-[#a78bfa] tabular-nums">
-                {activeSchemeMetrics.snrPostDb.toFixed(2)} dB
-              </div>
-              <div className="text-[10px] font-mono text-[var(--muted)] tabular-nums">
-                {scheme} Receiver Out
-              </div>
-            </div>
-
-            <div className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl px-4 py-3">
-              <div className="text-[11px] font-mono text-[var(--muted)]">Reference SNR (Pʀ/N₀W)</div>
-              <div className="text-lg font-mono font-bold text-[var(--ink)] tabular-nums">
-                {activeSchemeMetrics.snrRefDb.toFixed(2)} dB
-              </div>
-              <div className="text-[10px] font-mono text-[var(--muted)] tabular-nums">
-                Pn,ref = {formatEngineeringWatts(n0WPerHz * messageBwKhz * 1e3)}
-              </div>
-            </div>
-
-            <div className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl px-4 py-3">
-              <div className="text-[11px] font-mono text-[var(--muted)]">Figure of Merit (F)</div>
-              <div
-                className={`text-lg font-mono font-bold tabular-nums ${
-                  activeSchemeMetrics.fomLinear >= 1 ? "text-[#16a34a] dark:text-[#22c55e]" : "text-[#F45058]"
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono tabular-nums text-[var(--muted)]">
+              <span>
+                SNR<sub>pre</sub>:{" "}
+                <strong className="text-[var(--ink)]">{activeSchemeMetrics.snrPreDb.toFixed(2)} dB</strong>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                SNR<sub>post</sub>:{" "}
+                <strong className="text-[#6d28d9] dark:text-[#a78bfa]">
+                  {activeSchemeMetrics.snrPostDb.toFixed(2)} dB
+                </strong>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                SNR<sub>ref</sub>:{" "}
+                <strong className="text-[var(--ink)]">{activeSchemeMetrics.snrRefDb.toFixed(2)} dB</strong>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span
+                className={`font-semibold whitespace-nowrap ${
+                  activeSchemeMetrics.fomLinear >= 1 ? "text-[#0092ED]" : "text-[#F45058]"
                 }`}
               >
-                {activeSchemeMetrics.fomLinear.toFixed(2)} ({activeSchemeMetrics.fomDb >= 0 ? "+" : ""}
+                F = {activeSchemeMetrics.fomLinear.toFixed(2)} ({activeSchemeMetrics.fomDb >= 0 ? "+" : ""}
                 {activeSchemeMetrics.fomDb.toFixed(2)} dB)
-              </div>
-              <div className="text-[10px] font-mono text-[var(--muted)] tabular-nums">
-                {activeSchemeMetrics.belowFmThreshold ? "Below FM threshold!" : "SNRpost / SNRref"}
-              </div>
+              </span>
             </div>
           </div>
 
@@ -1350,33 +1497,36 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
           {activeTab === "awgn" && (
             <>
               {/* Interactive Channel Impairment Diagram */}
-              <div
-                data-sim-card="awgn-block"
-                className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-5 space-y-4"
+              <SimCard
+                simId="awgn-block"
+                icon={<Activity className="w-4 h-4 text-[#0092ED]" />}
+                title="Communication Channel Model: r(t) = α s(t) + w(t)"
+                headerRight={
+                  <span className="text-[11px] font-mono font-semibold text-[#0092ED] tabular-nums">
+                    Pn = N₀ Bₜ = {formatEngineeringWatts(awgnResult.noisePowerMw * 1e-3)}
+                  </span>
+                }
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-[var(--action)]" />
-                    <h3 className="text-sm font-semibold text-[var(--ink)]">
-                      Communication Channel Model: r(t) = α s(t) + w(t)
-                    </h3>
-                  </div>
-                  <div className="text-xs font-mono text-[var(--muted)] tabular-nums">
-                    E[w(t)] = 0 · Pn = N₀ Bₜ = {formatEngineeringWatts(awgnResult.noisePowerMw * 1e-3)}
-                  </div>
-                </div>
-
                 <svg
                   viewBox="0 0 760 175"
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--plot-bg)]"
+                  className="w-full h-auto block select-none"
                   role="img"
                   aria-label="Communication channel attenuation and additive white Gaussian noise block diagram"
                 >
                   <defs>
+                    <pattern id="ch4-grid-awgn" width="38" height="35" patternUnits="userSpaceOnUse">
+                      <path
+                        d="M 38 0 L 0 0 0 35"
+                        fill="none"
+                        stroke={isDark ? "rgba(255,255,255,0.10)" : "#ffffff"}
+                        strokeWidth="1"
+                      />
+                    </pattern>
                     <marker id="ch4-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                      <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill={isDark ? "#d4d4d8" : "#334155"} />
                     </marker>
                   </defs>
+                  <rect x="0" y="0" width="760" height="175" fill="url(#ch4-grid-awgn)" />
                   {/* Dashed Channel Enclosure */}
                   <rect
                     x="220"
@@ -1385,106 +1535,90 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
                     height="148"
                     rx="12"
                     fill="none"
-                    stroke="currentColor"
-                    strokeOpacity="0.28"
+                    stroke={isDark ? "rgba(255,255,255,0.28)" : "rgba(15,23,42,0.26)"}
                     strokeDasharray="6 4"
                     strokeWidth="1.4"
                   />
-                  <text x="380" y="31" textAnchor="middle" fill="currentColor" fontSize="11" fontWeight="600" opacity="0.72">
+                  <text x="380" y="31" textAnchor="middle" fill={isDark ? "#d4d4d8" : "#334155"} fontSize="11" fontWeight="600">
                     AWGN Communication Channel (Bₜ = {ifBandwidthKhz.toFixed(1)} kHz)
                   </text>
 
                   {/* Boxes */}
-                  <rect x="26" y="54" width="150" height="44" rx="8" fill="var(--panel)" stroke="currentColor" strokeWidth="1.6" />
-                  <text x="101" y="74" textAnchor="middle" fill="currentColor" fontSize="12" fontWeight="600">Transmitted s(t)</text>
-                  <text x="101" y="90" textAnchor="middle" fill="currentColor" fontSize="10" opacity="0.7">Ps = {formatEngineeringWatts(prMw * 1e-3)}</text>
+                  <rect x="26" y="54" width="150" height="44" rx="8" fill={isDark ? "#222328" : "#ffffff"} stroke={isDark ? "#71717a" : "#334155"} strokeWidth="1.6" />
+                  <text x="101" y="74" textAnchor="middle" fill={isDark ? "#f4f4f6" : "#0f172a"} fontSize="12" fontWeight="600">Transmitted s(t)</text>
+                  <text x="101" y="90" textAnchor="middle" fill={isDark ? "#a1a1aa" : "#475569"} fontSize="10">Ps = {formatEngineeringWatts(prMw * 1e-3)}</text>
 
-                  <rect x="252" y="54" width="112" height="44" rx="8" fill="var(--panel)" stroke="#16a34a" strokeWidth="1.6" />
-                  <text x="308" y="74" textAnchor="middle" fill="currentColor" fontSize="12" fontWeight="600">Gain α</text>
-                  <text x="308" y="90" textAnchor="middle" fill="#16a34a" fontSize="10" fontWeight="600">α = {alpha.toFixed(2)}</text>
+                  <rect x="252" y="54" width="112" height="44" rx="8" fill={isDark ? "#222328" : "#ffffff"} stroke="#0092ED" strokeWidth="1.6" />
+                  <text x="308" y="74" textAnchor="middle" fill={isDark ? "#f4f4f6" : "#0f172a"} fontSize="12" fontWeight="600">Gain α</text>
+                  <text x="308" y="90" textAnchor="middle" fill="#0092ED" fontSize="10" fontWeight="700">α = {alpha.toFixed(2)}</text>
 
-                  <circle cx="458" cy="76" r="19" fill="var(--panel)" stroke="#6d28d9" strokeWidth="1.8" />
-                  <text x="458" y="81" textAnchor="middle" fill="#6d28d9" fontSize="18" fontWeight="700">+</text>
+                  <circle cx="458" cy="76" r="19" fill={isDark ? "#222328" : "#ffffff"} stroke="#6d28d9" strokeWidth="1.8" />
+                  <text x="458" y="81" textAnchor="middle" fill={isDark ? "#a78bfa" : "#6d28d9"} fontSize="18" fontWeight="700">+</text>
 
-                  <rect x="394" y="114" width="128" height="38" rx="8" fill="var(--panel)" stroke="#F45058" strokeWidth="1.6" />
-                  <text x="458" y="131" textAnchor="middle" fill="currentColor" fontSize="11.5" fontWeight="600">AWGN Noise w(t)</text>
+                  <rect x="394" y="114" width="128" height="38" rx="8" fill={isDark ? "#222328" : "#ffffff"} stroke="#F45058" strokeWidth="1.6" />
+                  <text x="458" y="131" textAnchor="middle" fill={isDark ? "#f4f4f6" : "#0f172a"} fontSize="11.5" fontWeight="600">AWGN Noise w(t)</text>
                   <text x="458" y="145" textAnchor="middle" fill="#F45058" fontSize="9.5" fontWeight="600">N₀ = {n0PwPerHz.toFixed(1)} pW/Hz</text>
 
-                  <rect x="584" y="54" width="150" height="44" rx="8" fill="var(--panel)" stroke="#6d28d9" strokeWidth="1.6" />
-                  <text x="659" y="74" textAnchor="middle" fill="currentColor" fontSize="12" fontWeight="600">Received r(t)</text>
-                  <text x="659" y="90" textAnchor="middle" fill={awgnResult.snrDb >= 10 ? "#16a34a" : "#F45058"} fontSize="10.5" fontWeight="700">SNR = {awgnResult.snrDb.toFixed(2)} dB</text>
+                  <rect x="584" y="54" width="150" height="44" rx="8" fill={isDark ? "#222328" : "#ffffff"} stroke="#6d28d9" strokeWidth="1.6" />
+                  <text x="659" y="74" textAnchor="middle" fill={isDark ? "#f4f4f6" : "#0f172a"} fontSize="12" fontWeight="600">Received r(t)</text>
+                  <text x="659" y="90" textAnchor="middle" fill={awgnResult.snrDb >= 10 ? "#0092ED" : "#F45058"} fontSize="10.5" fontWeight="700">SNR = {awgnResult.snrDb.toFixed(2)} dB</text>
 
                   {/* Connections */}
-                  <g fill="none" stroke="currentColor" strokeOpacity="0.65" strokeWidth="1.6">
+                  <g fill="none" stroke={isDark ? "#d4d4d8" : "#334155"} strokeOpacity="0.72" strokeWidth="1.6">
                     <line x1="176" y1="76" x2="246" y2="76" markerEnd="url(#ch4-arrow)" />
                     <line x1="364" y1="76" x2="434" y2="76" markerEnd="url(#ch4-arrow)" />
                     <line x1="458" y1="114" x2="458" y2="99" markerEnd="url(#ch4-arrow)" />
                     <line x1="477" y1="76" x2="578" y2="76" markerEnd="url(#ch4-arrow)" />
                   </g>
                 </svg>
-              </div>
+              </SimCard>
 
               {/* Dual Distribution + PSD Card */}
-              <div
-                data-sim-card="awgn-pdf-psd"
-                className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-5 space-y-3"
+              <SimCard
+                simId="awgn-pdf-psd"
+                title="Gaussian Statistics & Bandlimited White Noise Spectrum"
+                headerRight={
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-[11px] font-mono text-[var(--muted)] tabular-nums">
+                      μ̂ = <strong className="text-[var(--ink)]">{awgnResult.empiricalMean.toFixed(3)}</strong> ·{" "}
+                      SNR = <strong className="text-[#0092ED]">{awgnResult.snrLinear.toExponential(2)}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSeed(s => (s * 1103515245 + 12345) & 0x7fffffff)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[#0092ED] text-[#0092ED] cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      New Trial
+                    </button>
+                  </div>
+                }
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-[var(--ink)]">
-                    Gaussian Statistics &amp; Bandlimited White Noise Spectrum
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setSeed(s => (s * 1103515245 + 12345) & 0x7fffffff)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] text-[var(--ink)] cursor-pointer"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    New AWGN Realization
-                  </button>
-                </div>
-                <div className="w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--plot-bg)]">
-                  <canvas
-                    ref={awgnDistPsdCanvasRef}
-                    data-height="250"
-                    className="block w-full"
-                    aria-label="Gaussian amplitude histogram and two-sided bandlimited AWGN PSD"
-                  />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs font-mono text-[var(--muted)] tabular-nums">
-                  <div className="rounded-lg bg-[var(--raised)] px-3 py-2 border border-[var(--border)]">
-                    Sample Mean μ̂ = <strong className="text-[var(--ink)]">{awgnResult.empiricalMean.toFixed(4)}</strong> (Theory: 0)
-                  </div>
-                  <div className="rounded-lg bg-[var(--raised)] px-3 py-2 border border-[var(--border)]">
-                    Passband Noise Pₙ = <strong className="text-[var(--ink)]">{formatEngineeringWatts(awgnResult.noisePowerMw * 1e-3)}</strong>
-                  </div>
-                  <div className="rounded-lg bg-[var(--raised)] px-3 py-2 border border-[var(--border)]">
-                    Linear Ratio SNR = <strong className="text-[var(--action)]">{awgnResult.snrLinear.toExponential(2)}</strong>
-                  </div>
-                </div>
-              </div>
+                <canvas
+                  ref={awgnDistPsdCanvasRef}
+                  data-height="265"
+                  className="block w-full"
+                  aria-label="Gaussian amplitude histogram and two-sided bandlimited AWGN PSD"
+                />
+              </SimCard>
 
               {/* Oscilloscope Waveform Fidelity */}
-              <div
-                data-sim-card="awgn-scope"
-                className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-5 space-y-3"
+              <SimCard
+                simId="awgn-scope"
+                title="SNR & Time-Domain Waveform Fidelity"
+                headerRight={
+                  <span className="text-[11px] font-mono font-semibold text-[#0092ED] tabular-nums">
+                    0 dB: Pₛ = Pₙ · 10 dB: 10× · 20 dB: 100×
+                  </span>
+                }
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-[var(--ink)]">
-                    SNR &amp; Time-Domain Waveform Fidelity
-                  </h3>
-                  <div className="text-xs font-mono text-[var(--muted)]">
-                    0 dB: Pₛ = Pₙ · 10 dB: 10× Pₙ · 20 dB: 100× Pₙ · 40 dB: 10⁴× Pₙ
-                  </div>
-                </div>
-                <div className="w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--plot-bg)]">
-                  <canvas
-                    ref={awgnWaveCanvasRef}
-                    data-height="230"
-                    className="block w-full"
-                    aria-label="Clean versus AWGN-corrupted time waveform fidelity"
-                  />
-                </div>
-              </div>
+                <canvas
+                  ref={awgnWaveCanvasRef}
+                  data-height="245"
+                  className="block w-full"
+                  aria-label="Clean versus AWGN-corrupted time waveform fidelity"
+                />
+              </SimCard>
             </>
           )}
 
@@ -1492,71 +1626,80 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
           {activeTab === "superhet" && (
             <>
               {/* Superheterodyne Receiver Block Chain */}
-              <div
-                data-sim-card="superhet-chain"
-                className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-5 space-y-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Radio className="w-4 h-4 text-[var(--action)]" />
-                    <h3 className="text-sm font-semibold text-[var(--ink)]">
-                      Superheterodyne Receiver Architecture &amp; Pre-/Post-Detection SNR
-                    </h3>
+              <SimCard
+                simId="superhet-chain"
+                icon={<Radio className="w-4 h-4 text-[#0092ED]" />}
+                title="Superheterodyne Receiver Architecture & Pre-/Post-Detection SNR"
+                headerRight={
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="text-[11px] font-mono text-[var(--muted)] tabular-nums">
+                      |fc−fLO| = <strong className="text-[var(--ink)]">{superhetResult.diffFreqKhz} kHz</strong> ·{" "}
+                      C = <strong className="text-[#0092ED]">{superhetResult.tuningCapPf.toFixed(1)} pF</strong>
+                    </span>
+                    <span
+                      className={`px-2.5 py-0.5 text-[11px] font-mono font-semibold rounded-md ${
+                        superhetResult.isTunedToIf
+                          ? "bg-[#0092ED]/14 text-[#0092ED]"
+                          : "bg-[#F45058]/15 text-[#F45058]"
+                      }`}
+                    >
+                      {superhetResult.isTunedToIf
+                        ? `IF Locked (${superhetResult.diffFreqKhz} kHz)`
+                        : `Off-Tune (${superhetResult.diffFreqKhz} kHz)`}
+                    </span>
                   </div>
-                  <span
-                    className={`px-2.5 py-0.5 text-xs font-mono font-semibold rounded-md ${
-                      superhetResult.isTunedToIf
-                        ? "bg-[#16a34a]/15 text-[#16a34a] dark:text-[#22c55e]"
-                        : "bg-[#F45058]/15 text-[#F45058]"
-                    }`}
-                  >
-                    {superhetResult.isTunedToIf
-                      ? `IF Locked (${superhetResult.diffFreqKhz} kHz ≈ ${fIfKhz} kHz)`
-                      : `IF Off-Tune (${superhetResult.diffFreqKhz} kHz vs ${fIfKhz} kHz)`}
-                  </span>
-                </div>
-
+                }
+              >
                 <svg
                   viewBox="0 0 820 198"
-                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--plot-bg)]"
+                  className="w-full h-auto block select-none"
                   role="img"
                   aria-label="Superheterodyne receiver block diagram showing RF filter, mixer, tunable LO, IF filter, demodulator, and baseband LPF"
                 >
                   <defs>
+                    <pattern id="ch4-grid-superhet" width="41" height="39.6" patternUnits="userSpaceOnUse">
+                      <path
+                        d="M 41 0 L 0 0 0 39.6"
+                        fill="none"
+                        stroke={isDark ? "rgba(255,255,255,0.10)" : "#ffffff"}
+                        strokeWidth="1"
+                      />
+                    </pattern>
                     <marker id="sh-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                      <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
+                      <path d="M 0 1 L 10 5 L 0 9 z" fill={isDark ? "#d4d4d8" : "#334155"} />
                     </marker>
                   </defs>
+                  <rect x="0" y="0" width="820" height="198" fill="url(#ch4-grid-superhet)" />
 
                   {/* Top Stages */}
-                  <rect x="20" y="24" width="124" height="50" rx="8" fill="var(--panel)" stroke="currentColor" strokeWidth="1.6" />
-                  <text x="82" y="45" textAnchor="middle" fill="currentColor" fontSize="11.5" fontWeight="600">RF Filter</text>
-                  <text x="82" y="61" textAnchor="middle" fill="currentColor" fontSize="9.5" opacity="0.72">fc = {fcKhz} kHz</text>
+                  <rect x="20" y="24" width="124" height="50" rx="8" fill={isDark ? "#222328" : "#ffffff"} stroke={isDark ? "#71717a" : "#334155"} strokeWidth="1.6" />
+                  <text x="82" y="45" textAnchor="middle" fill={isDark ? "#f4f4f6" : "#0f172a"} fontSize="11.5" fontWeight="600">RF Filter</text>
+                  <text x="82" y="61" textAnchor="middle" fill={isDark ? "#a1a1aa" : "#475569"} fontSize="9.5">fc = {fcKhz} kHz</text>
 
-                  <rect x="176" y="24" width="124" height="50" rx="8" fill="var(--panel)" stroke="#6d28d9" strokeWidth="1.6" />
-                  <text x="238" y="45" textAnchor="middle" fill="currentColor" fontSize="11.5" fontWeight="600">Mixer</text>
-                  <text x="238" y="61" textAnchor="middle" fill="currentColor" fontSize="9.5" opacity="0.72">2 cos(2πf_LO t)</text>
+                  <rect x="176" y="24" width="124" height="50" rx="8" fill={isDark ? "#222328" : "#ffffff"} stroke="#6d28d9" strokeWidth="1.6" />
+                  <text x="238" y="45" textAnchor="middle" fill={isDark ? "#f4f4f6" : "#0f172a"} fontSize="11.5" fontWeight="600">Mixer</text>
+                  <text x="238" y="61" textAnchor="middle" fill={isDark ? "#a1a1aa" : "#475569"} fontSize="9.5">2 cos(2πf_LO t)</text>
 
-                  <rect x="336" y="24" width="140" height="50" rx="8" fill="var(--panel)" stroke="#6d28d9" strokeWidth="1.8" />
-                  <text x="406" y="45" textAnchor="middle" fill="currentColor" fontSize="11.5" fontWeight="600">Fixed IF Filter</text>
-                  <text x="406" y="61" textAnchor="middle" fill="#6d28d9" fontSize="9.5" fontWeight="600">fIF={fIfKhz} kHz · BT={ifBandwidthKhz}k</text>
+                  <rect x="336" y="24" width="140" height="50" rx="8" fill={isDark ? "#222328" : "#ffffff"} stroke="#6d28d9" strokeWidth="1.8" />
+                  <text x="406" y="45" textAnchor="middle" fill={isDark ? "#f4f4f6" : "#0f172a"} fontSize="11.5" fontWeight="600">Fixed IF Filter</text>
+                  <text x="406" y="61" textAnchor="middle" fill={isDark ? "#a78bfa" : "#6d28d9"} fontSize="9.5" fontWeight="600">fIF={fIfKhz} kHz · BT={ifBandwidthKhz}k</text>
 
-                  <rect x="520" y="24" width="132" height="50" rx="8" fill="var(--panel)" stroke="#16a34a" strokeWidth="1.6" />
-                  <text x="586" y="45" textAnchor="middle" fill="currentColor" fontSize="11.5" fontWeight="600">Demodulator</text>
-                  <text x="586" y="61" textAnchor="middle" fill="currentColor" fontSize="9.5" opacity="0.72">Mode: {scheme}</text>
+                  <rect x="520" y="24" width="132" height="50" rx="8" fill={isDark ? "#222328" : "#ffffff"} stroke="#0092ED" strokeWidth="1.6" />
+                  <text x="586" y="45" textAnchor="middle" fill={isDark ? "#f4f4f6" : "#0f172a"} fontSize="11.5" fontWeight="600">Demodulator</text>
+                  <text x="586" y="61" textAnchor="middle" fill="#0092ED" fontSize="9.5" fontWeight="600">Mode: {scheme}</text>
 
-                  <rect x="680" y="24" width="122" height="50" rx="8" fill="var(--panel)" stroke="#16a34a" strokeWidth="1.6" />
-                  <text x="741" y="45" textAnchor="middle" fill="currentColor" fontSize="11.5" fontWeight="600">Baseband LPF</text>
-                  <text x="741" y="61" textAnchor="middle" fill="currentColor" fontSize="9.5" opacity="0.72">BW W = {messageBwKhz} kHz</text>
+                  <rect x="680" y="24" width="122" height="50" rx="8" fill={isDark ? "#222328" : "#ffffff"} stroke="#0092ED" strokeWidth="1.6" />
+                  <text x="741" y="45" textAnchor="middle" fill={isDark ? "#f4f4f6" : "#0f172a"} fontSize="11.5" fontWeight="600">Baseband LPF</text>
+                  <text x="741" y="61" textAnchor="middle" fill="#0092ED" fontSize="9.5" fontWeight="600">BW W = {messageBwKhz} kHz</text>
 
                   {/* Tunable LC Oscillator */}
-                  <rect x="172" y="122" width="132" height="54" rx="8" fill="var(--panel)" stroke="#F45058" strokeWidth="1.6" />
-                  <text x="238" y="142" textAnchor="middle" fill="currentColor" fontSize="11" fontWeight="600">Tunable LO (LC)</text>
+                  <rect x="172" y="122" width="132" height="54" rx="8" fill={isDark ? "#222328" : "#ffffff"} stroke="#F45058" strokeWidth="1.6" />
+                  <text x="238" y="142" textAnchor="middle" fill={isDark ? "#f4f4f6" : "#0f172a"} fontSize="11" fontWeight="600">Tunable LO (LC)</text>
                   <text x="238" y="157" textAnchor="middle" fill="#F45058" fontSize="9.5" fontWeight="600">fLO = {fLoKhz} kHz</text>
-                  <text x="238" y="170" textAnchor="middle" fill="currentColor" fontSize="9" opacity="0.7">C = {superhetResult.tuningCapPf.toFixed(1)} pF</text>
+                  <text x="238" y="170" textAnchor="middle" fill={isDark ? "#a1a1aa" : "#475569"} fontSize="9">C = {superhetResult.tuningCapPf.toFixed(1)} pF</text>
 
                   {/* Connections */}
-                  <g fill="none" stroke="currentColor" strokeOpacity="0.65" strokeWidth="1.6">
+                  <g fill="none" stroke={isDark ? "#d4d4d8" : "#334155"} strokeOpacity="0.72" strokeWidth="1.6">
                     <line x1="144" y1="49" x2="170" y2="49" markerEnd="url(#sh-arrow)" />
                     <line x1="300" y1="49" x2="330" y2="49" markerEnd="url(#sh-arrow)" />
                     <line x1="476" y1="49" x2="514" y2="49" markerEnd="url(#sh-arrow)" />
@@ -1567,44 +1710,21 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
                   {/* Pre and Post Detection Probe Annotations */}
                   <circle cx="497" cy="49" r="4" fill="#6d28d9" />
                   <line x1="497" y1="53" x2="497" y2="128" stroke="#6d28d9" strokeDasharray="3 3" strokeWidth="1.2" />
-                  <text x="497" y="144" textAnchor="middle" fill="#6d28d9" fontSize="10.5" fontWeight="700">Pre-Detection SNR</text>
-                  <text x="497" y="160" textAnchor="middle" fill="currentColor" fontSize="11" fontWeight="700">{superhetResult.snrPreDb.toFixed(2)} dB</text>
+                  <text x="497" y="144" textAnchor="middle" fill={isDark ? "#a78bfa" : "#6d28d9"} fontSize="10.5" fontWeight="700">Pre-Detection SNR</text>
+                  <text x="497" y="160" textAnchor="middle" fill={isDark ? "#f4f4f6" : "#0f172a"} fontSize="11" fontWeight="700">{superhetResult.snrPreDb.toFixed(2)} dB</text>
 
-                  <circle cx="741" cy="74" r="4" fill="#16a34a" />
-                  <line x1="741" y1="78" x2="741" y2="128" stroke="#16a34a" strokeDasharray="3 3" strokeWidth="1.2" />
-                  <text x="741" y="144" textAnchor="middle" fill="#16a34a" fontSize="10.5" fontWeight="700">Post-Detection SNR</text>
-                  <text x="741" y="160" textAnchor="middle" fill="currentColor" fontSize="11" fontWeight="700">{superhetResult.snrPostDb.toFixed(2)} dB</text>
+                  <circle cx="741" cy="74" r="4" fill="#0092ED" />
+                  <line x1="741" y1="78" x2="741" y2="128" stroke="#0092ED" strokeDasharray="3 3" strokeWidth="1.2" />
+                  <text x="741" y="144" textAnchor="middle" fill="#0092ED" fontSize="10.5" fontWeight="700">Post-Detection SNR</text>
+                  <text x="741" y="160" textAnchor="middle" fill={isDark ? "#f4f4f6" : "#0f172a"} fontSize="11" fontWeight="700">{superhetResult.snrPostDb.toFixed(2)} dB</text>
                 </svg>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
-                  <div className="p-2.5 rounded-lg bg-[var(--raised)] border border-[var(--border)]">
-                    <span className="text-[var(--muted)] block">Difference |fc − fLO|</span>
-                    <strong className="text-[var(--ink)]">{superhetResult.diffFreqKhz} kHz</strong>
-                  </div>
-                  <div className="p-2.5 rounded-lg bg-[var(--raised)] border border-[var(--border)]">
-                    <span className="text-[var(--muted)] block">Sum Image fc + fLO</span>
-                    <strong className="text-[var(--ink)]">{superhetResult.sumFreqKhz} kHz</strong>
-                  </div>
-                  <div className="p-2.5 rounded-lg bg-[var(--raised)] border border-[var(--border)]">
-                    <span className="text-[var(--muted)] block">LC Capacitance C</span>
-                    <strong className="text-[var(--action)]">{superhetResult.tuningCapPf.toFixed(2)} pF</strong>
-                  </div>
-                  <div className="p-2.5 rounded-lg bg-[var(--raised)] border border-[var(--border)]">
-                    <span className="text-[var(--muted)] block">IF Noise Power N₀·Bₜ</span>
-                    <strong className="text-[var(--ink)]">{formatEngineeringWatts(superhetResult.ifNoisePowerW)}</strong>
-                  </div>
-                </div>
-              </div>
+              </SimCard>
 
               {/* Frequency Conversion Spectral View Canvas */}
-              <div
-                data-sim-card="superhet-spectrum"
-                className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-5 space-y-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-[var(--ink)]">
-                    Frequency Conversion by Mixing: Spectral View
-                  </h3>
+              <SimCard
+                simId="superhet-spectrum"
+                title="Frequency Conversion by Mixing: Spectral View"
+                headerRight={
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -1613,7 +1733,7 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
                         setFLoKhz(1455);
                         setFIfKhz(455);
                       }}
-                      className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] cursor-pointer"
+                      className="px-2.5 py-1 text-xs font-semibold rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[#0092ED] text-[#0092ED] cursor-pointer"
                     >
                       Slide 14: 1000 kHz
                     </button>
@@ -1624,21 +1744,20 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
                         setFLoKhz(1655);
                         setFIfKhz(455);
                       }}
-                      className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[var(--action)] cursor-pointer"
+                      className="px-2.5 py-1 text-xs font-semibold rounded-lg border border-[var(--border)] bg-[var(--raised)] hover:border-[#0092ED] text-[#0092ED] cursor-pointer"
                     >
                       Slide 14: 1200 kHz
                     </button>
                   </div>
-                </div>
-                <div className="w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--plot-bg)]">
-                  <canvas
-                    ref={superhetSpecCanvasRef}
-                    data-height="260"
-                    className="block w-full"
-                    aria-label="RF input, mixer difference and sum output, and fixed IF filter output spectrum"
-                  />
-                </div>
-              </div>
+                }
+              >
+                <canvas
+                  ref={superhetSpecCanvasRef}
+                  data-height="270"
+                  className="block w-full"
+                  aria-label="RF input, mixer difference and sum output, and fixed IF filter output spectrum"
+                />
+              </SimCard>
             </>
           )}
 
@@ -1647,57 +1766,55 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
             <>
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
                 {/* Bar Chart: Pre vs Post SNR Normalized (Slide 31) */}
-                <div
-                  data-sim-card="snr-comparison-bars"
-                  className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-5 space-y-3"
+                <SimCard
+                  simId="snr-comparison-bars"
+                  icon={<BarChart3 className="w-4 h-4 text-[#0092ED]" />}
+                  title="Pre- & Post-Detection SNR Comparison"
+                  headerRight={
+                    <span className="text-[11px] font-mono font-semibold text-[#0092ED]">
+                      Normalized to Baseband
+                    </span>
+                  }
                 >
-                  <div className="flex items-center gap-2">
-                    <BarChart3 className="w-4 h-4 text-[var(--action)]" />
-                    <h3 className="text-sm font-semibold text-[var(--ink)]">
-                      Pre- &amp; Post-Detection SNR Comparison
-                    </h3>
-                  </div>
-                  <div className="w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--plot-bg)]">
-                    <canvas
-                      ref={snrBarsCanvasRef}
-                      data-height="250"
-                      className="block w-full"
-                      aria-label="Pre and post detection normalized SNR bar chart across AM, DSB-SC, SSB, and FM"
-                    />
-                  </div>
-                </div>
+                  <canvas
+                    ref={snrBarsCanvasRef}
+                    data-height="260"
+                    className="block w-full"
+                    aria-label="Pre and post detection normalized SNR bar chart across AM, DSB-SC, SSB, and FM"
+                  />
+                </SimCard>
 
                 {/* Output Noise PSD Shaping (Flat vs FM Parabolic) */}
-                <div
-                  data-sim-card="output-noise-psd"
-                  className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-5 space-y-3"
+                <SimCard
+                  simId="output-noise-psd"
+                  title="Demodulator Noise Shaping: Flat vs. FM Parabolic (f²)"
+                  headerRight={
+                    <span className="text-[11px] font-mono font-semibold text-[#0092ED]">
+                      [-W, +W] Baseband
+                    </span>
+                  }
                 >
-                  <h3 className="text-sm font-semibold text-[var(--ink)]">
-                    Demodulator Noise Shaping: Flat vs. FM Parabolic (f²)
-                  </h3>
-                  <div className="w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--plot-bg)]">
-                    <canvas
-                      ref={postPsdCanvasRef}
-                      data-height="250"
-                      className="block w-full"
-                      aria-label="Baseband output noise PSD showing flat AM/DSB/SSB vs parabolic FM noise"
-                    />
-                  </div>
-                </div>
+                  <canvas
+                    ref={postPsdCanvasRef}
+                    data-height="260"
+                    className="block w-full"
+                    aria-label="Baseband output noise PSD showing flat AM/DSB/SSB vs parabolic FM noise"
+                  />
+                </SimCard>
               </div>
 
-              {/* Conventional AM Carrier vs Sideband Split + Analytical Summary */}
-              <div className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Conventional AM Carrier vs Sideband Split + Engineering Comparison Table */}
+              <div className="bg-[var(--panel)] border border-[var(--border)] rounded-xl p-5 shadow-[var(--shadow-sm)] space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
                   <h3 className="text-sm font-semibold text-[var(--ink)]">
-                    Conventional AM Carrier Power Penalty (μ = {amMu.toFixed(2)})
+                    Engineering Comparison &amp; AM Carrier Power Split (μ = {amMu.toFixed(2)})
                   </h3>
-                  <span className="text-xs font-mono text-[var(--muted)] tabular-nums">
-                    Pc = {amScheme.carrierPowerMw.toFixed(3)} mW ({((amScheme.carrierPowerMw / Math.max(1e-9, prMw * alpha * alpha)) * 100).toFixed(1)}%) ·
-                    PSB = {amScheme.sidebandPowerMw.toFixed(3)} mW ({(amScheme.fomLinear * 100).toFixed(1)}%)
+                  <span className="text-xs font-mono text-[#0092ED] font-semibold tabular-nums">
+                    F_AM = {(amScheme.fomLinear * 100).toFixed(1)}% ({amScheme.fomDb.toFixed(2)} dB) · Carrier wastes {((1 / (1 + (amMu * amMu) / 2)) * 100).toFixed(1)}%
                   </span>
                 </div>
-                <div className="w-full h-4 rounded-full overflow-hidden flex border border-[var(--border)] bg-[var(--raised)]">
+
+                <div className="w-full h-2.5 rounded-full overflow-hidden flex border border-[var(--border)] bg-[var(--raised)]">
                   <div
                     style={{ width: `${(1 / (1 + (amMu * amMu) / 2)) * 100}%` }}
                     className="bg-[#F45058] transition-all"
@@ -1705,27 +1822,11 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
                   />
                   <div
                     style={{ width: `${amScheme.fomLinear * 100}%` }}
-                    className="bg-[#6d28d9] transition-all"
+                    className="bg-[#0092ED] transition-all"
                     title="Information-bearing Sideband Power PSB"
                   />
                 </div>
-                <div className="flex flex-wrap items-center justify-between text-xs font-mono text-[var(--muted)]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="inline-block w-2 h-2 rounded-full bg-[#F45058]" />
-                    Carrier Pc wastes {((1 / (1 + (amMu * amMu) / 2)) * 100).toFixed(1)}% of received power
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="inline-block w-2 h-2 rounded-full bg-[#6d28d9]" />
-                    F_AM = μ² / (2 + μ²) = {amScheme.fomLinear.toFixed(3)} ({amScheme.fomDb.toFixed(2)} dB)
-                  </span>
-                </div>
-              </div>
 
-              {/* Engineering Comparison Table (Slides 32-34) */}
-              <div className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-5 space-y-3">
-                <h3 className="text-sm font-semibold text-[var(--ink)]">
-                  Engineering Comparison Across Equal Pʀ, N₀, W
-                </h3>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
@@ -1760,7 +1861,7 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
                           <td
                             className={`py-2.5 px-3 font-semibold ${
                               row.fomLinear > 1
-                                ? "text-[#16a34a] dark:text-[#22c55e]"
+                                ? "text-[#0092ED]"
                                 : row.fomLinear < 1
                                   ? "text-[#F45058]"
                                   : "text-[var(--ink)]"
@@ -1784,59 +1885,63 @@ export const NoisePerformanceWorkbench: React.FC<NoisePerformanceWorkbenchProps>
           {/* TAB 4: FM & ENVELOPE THRESHOLD CLIFF */}
           {activeTab === "threshold" && (
             <>
-              <div
-                data-sim-card="fm-threshold-cliff"
-                className="openee-visual-card bg-[var(--panel)] border border-[var(--border)] rounded-xl p-5 space-y-3"
+              <SimCard
+                simId="fm-threshold-cliff"
+                icon={<ShieldAlert className="w-4 h-4 text-[#0092ED]" />}
+                title="FM Click-Noise Threshold & Envelope Detector Performance (0–50 dB)"
+                headerRight={
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`px-2.5 py-0.5 text-[11px] font-mono font-semibold rounded-md ${
+                        fmScheme.belowFmThreshold
+                          ? "bg-[#F45058]/15 text-[#F45058]"
+                          : "bg-[#0092ED]/14 text-[#0092ED]"
+                      }`}
+                    >
+                      {fmScheme.belowFmThreshold
+                        ? `Below Threshold (${fmScheme.snrPreDb.toFixed(1)} dB)`
+                        : `Above Threshold (${fmScheme.snrPreDb.toFixed(1)} dB)`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowThresholdNotes(v => !v)}
+                      className="px-2.5 py-0.5 text-[11px] font-mono font-semibold rounded-md border border-[var(--border)] bg-[var(--raised)] text-[var(--ink)] hover:border-[#0092ED] cursor-pointer"
+                    >
+                      {showThresholdNotes ? "Hide Theory" : "Show Theory"}
+                    </button>
+                  </div>
+                }
+                footer={
+                  showThresholdNotes ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-1">
+                      <div className="rounded-lg bg-[var(--raised)] border border-[var(--border)] p-3 space-y-1.5">
+                        <div className="font-semibold text-[var(--ink)]">Why FM Exhibits a Threshold Effect</div>
+                        <p className="text-[var(--muted)] leading-relaxed">
+                          Because Carson bandwidth <KatexMath math="B_T = 2(D+1)W" /> admits extra pre-detection noise,
+                          reducing <KatexMath math="\text{SNR}_{\text{pre}}" /> below ~10 dB allows noise phasors to encircle
+                          the origin cleanly, creating 2π phase clicks that destroy the quadratic{" "}
+                          <KatexMath math="F_{\text{FM}} \approx \frac{3}{2} D^2" /> advantage.
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-[var(--raised)] border border-[var(--border)] p-3 space-y-1.5">
+                        <div className="font-semibold text-[var(--ink)]">Envelope Detector vs. Coherent SSB</div>
+                        <p className="text-[var(--muted)] leading-relaxed">
+                          Conventional AM envelope detection suffers both a fixed{" "}
+                          <KatexMath math="-4.77\text{ dB}" /> carrier-power penalty (at <KatexMath math="\mu = 1" />)
+                          and low-CNR rectification cross-terms, whereas synchronous DSB-SC and SSB avoid nonlinear threshold breakdown.
+                        </p>
+                      </div>
+                    </div>
+                  ) : undefined
+                }
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <ShieldAlert className="w-4 h-4 text-[var(--action)]" />
-                    <h3 className="text-sm font-semibold text-[var(--ink)]">
-                      FM Click-Noise Threshold &amp; Envelope Detector Performance (0–50 dB)
-                    </h3>
-                  </div>
-                  <span
-                    className={`px-2.5 py-0.5 text-xs font-mono font-semibold rounded-md ${
-                      fmScheme.belowFmThreshold
-                        ? "bg-[#F45058]/15 text-[#F45058]"
-                        : "bg-[#16a34a]/15 text-[#16a34a] dark:text-[#22c55e]"
-                    }`}
-                  >
-                    {fmScheme.belowFmThreshold
-                      ? `Below ~10 dB IF Threshold (SNR_pre = ${fmScheme.snrPreDb.toFixed(1)} dB)`
-                      : `Above Threshold (SNR_pre = ${fmScheme.snrPreDb.toFixed(1)} dB)`}
-                  </span>
-                </div>
-
-                <div className="w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--plot-bg)]">
-                  <canvas
-                    ref={thresholdCanvasRef}
-                    data-height="290"
-                    className="block w-full"
-                    aria-label="SNR post-detection versus reference SNR threshold cliff curves"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                  <div className="rounded-lg bg-[var(--raised)] border border-[var(--border)] p-3 space-y-1.5">
-                    <div className="font-semibold text-[var(--ink)]">Why FM Exhibits a Threshold Effect</div>
-                    <p className="text-[var(--muted)] leading-relaxed">
-                      Because Carson bandwidth <KatexMath math="B_T = 2(D+1)W" /> admits extra pre-detection noise,
-                      reducing <KatexMath math="\text{SNR}_{\text{pre}}" /> below ~10 dB allows noise phasors to encircle
-                      the origin cleanly, creating 2π phase clicks that destroy the quadratic{" "}
-                      <KatexMath math="F_{\text{FM}} \approx \frac{3}{2} D^2" /> advantage.
-                    </p>
-                  </div>
-                  <div className="rounded-lg bg-[var(--raised)] border border-[var(--border)] p-3 space-y-1.5">
-                    <div className="font-semibold text-[var(--ink)]">Envelope Detector vs. Coherent SSB</div>
-                    <p className="text-[var(--muted)] leading-relaxed">
-                      Conventional AM envelope detection suffers both a fixed{" "}
-                      <KatexMath math="-4.77\text{ dB}" /> carrier-power penalty (at <KatexMath math="\mu = 1" />)
-                      and low-CNR rectification cross-terms, whereas synchronous DSB-SC and SSB avoid nonlinear threshold breakdown.
-                    </p>
-                  </div>
-                </div>
-              </div>
+                <canvas
+                  ref={thresholdCanvasRef}
+                  data-height="300"
+                  className="block w-full"
+                  aria-label="SNR post-detection versus reference SNR threshold cliff curves"
+                />
+              </SimCard>
             </>
           )}
         </div>
